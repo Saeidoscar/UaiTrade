@@ -1,0 +1,11 @@
+{
+  "name": "uaitrade",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paper-first AI trading cockpit for strategy research and exchange automation.",
+  "scripts": {
+    "dev": "npx serve .",
+    "start": "npx serve ."
+  },
+  "license": "MIT"
+}

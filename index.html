@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101d21" />
+    <title>UaiTrade — AI trading cockpit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">U</div>
+          <div>
+            <div class="brand-name">UaiTrade</div>
+            <div class="brand-subtitle">AI trading cockpit</div>
+          </div>
+        </div>
+
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="nav">
+          <button class="nav-item active" data-view="overview"><span class="nav-icon">⌂</span>Overview</button>
+          <button class="nav-item" data-view="strategies"><span class="nav-icon">⌁</span>Strategies</button>
+          <button class="nav-item" data-view="markets"><span class="nav-icon">◫</span>Markets</button>
+          <button class="nav-item" data-view="activity"><span class="nav-icon">↗</span>Activity</button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="mode-card">
+            <div class="mode-row"><span class="status-dot"></span><span>Paper mode</span><span class="mode-pill">SAFE</span></div>
+            <p>Orders are simulated until you explicitly enable live execution.</p>
+          </div>
+          <button class="settings-button"><span>⚙</span> Settings</button>
+          <div class="profile"><div class="avatar">AK</div><div><strong>Alex K.</strong><span>Personal workspace</span></div><span class="more">•••</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">WEDNESDAY, AUGUST 26, 2026</div>
+            <h1 id="page-title">Good morning, Alex <span class="wave">✦</span></h1>
+          </div>
+          <div class="top-actions">
+            <button class="icon-button" aria-label="Notifications">♧<span class="notification"></span></button>
+            <button class="top-avatar">AK</button>
+          </div>
+        </header>
+
+        <section class="content">
+          <div class="hero-row">
+            <div>
+              <div class="eyebrow">PORTFOLIO VALUE</div>
+              <div class="hero-value">$12,842.60 <span class="change positive">+$184.27 <small>today</small></span></div>
+              <div class="subtle">Last synced 2 mins ago <span class="sync-dot">●</span></div>
+            </div>
+            <div class="hero-actions">
+              <button class="secondary-button" id="add-funds">＋ Add funds</button>
+              <button class="primary-button" id="new-run">Start a run <span>→</span></button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metric-card accent-card"><div class="metric-label">Available balance <span>ⓘ</span></div><div class="metric-value">$8,420.18</div><div class="metric-foot"><span class="positive">+2.4%</span><span>vs. last week</span></div></article>
+            <article class="metric-card"><div class="metric-label">Win rate</div><div class="metric-value">68.4%</div><div class="metric-foot"><span class="positive">+4.2%</span><span>vs. benchmark</span></div></article>
+            <article class="metric-card"><div class="metric-label">APR (projected)</div><div class="metric-value">24.8%</div><div class="metric-foot"><span class="positive">+6.8%</span><span>based on backtest</span></div></article>
+            <article class="metric-card"><div class="metric-label">Risk budget</div><div class="metric-value">18%</div><div class="risk-bar"><span></span></div><div class="metric-foot"><span class="warning">Moderate</span><span>$1,514 allocated</span></div></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel chart-panel">
+              <div class="panel-heading"><div><div class="section-kicker">PERFORMANCE</div><h2>Portfolio performance</h2></div><div class="range-tabs"><button>1D</button><button class="selected">1W</button><button>1M</button><button>3M</button><button>1Y</button></div></div>
+              <div class="chart-meta"><span><i class="legend-dot green"></i> Portfolio <strong>$12,842.60</strong></span><span><i class="legend-dot gray"></i> Benchmark <strong>$12,214.32</strong></span></div>
+              <div class="chart-wrap">
+                <div class="y-labels"><span>$13k</span><span>$12.5k</span><span>$12k</span><span>$11.5k</span></div>
+                <svg class="chart" viewBox="0 0 720 260" preserveAspectRatio="none" aria-label="Portfolio performance chart">
+                  <defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#9bd1b9" stop-opacity=".35"/><stop offset="100%" stop-color="#9bd1b9" stop-opacity="0"/></linearGradient></defs>
+                  <path class="grid-line" d="M0 25H720M0 90H720M0 155H720M0 220H720"/>
+                  <path class="area" d="M0 190 C35 176 45 186 74 158 S110 170 142 146 S178 120 210 142 S246 108 278 124 S317 105 348 112 S380 70 414 84 S445 54 480 68 S510 76 544 47 S581 70 610 39 S644 55 674 27 S704 45 720 18 V260 H0Z"/>
+                  <path class="line" d="M0 190 C35 176 45 186 74 158 S110 170 142 146 S178 120 210 142 S246 108 278 124 S317 105 348 112 S380 70 414 84 S445 54 480 68 S510 76 544 47 S581 70 610 39 S644 55 674 27 S704 45 720 18"/>
+                  <path class="benchmark" d="M0 210 C60 202 92 197 142 186 S218 195 278 176 S354 182 414 153 S488 160 544 137 S637 144 720 105"/>
+                  <circle cx="610" cy="39" r="5" class="chart-point"/>
+                </svg>
+                <div class="x-labels"><span>Aug 20</span><span>Aug 21</span><span>Aug 22</span><span>Aug 23</span><span>Aug 24</span><span>Aug 25</span><span>Aug 26</span></div>
+              </div>
+            </section>
+
+            <section class="panel agent-panel">
+              <div class="agent-header"><div class="agent-orb">✦</div><div><div class="section-kicker">YOUR AI AGENT</div><h2>Atlas is on it</h2><p>Researching markets and managing risk</p></div><span class="live-indicator"><i></i> Live</span></div>
+              <div class="agent-log">
+                <div class="agent-message"><span class="tiny-orb">✦</span><div><strong>Atlas</strong><p>BTC momentum cooled slightly. I’m keeping the position size conservative until volume confirms.</p><small>2 min ago</small></div></div>
+                <div class="agent-message"><span class="tiny-orb">✦</span><div><strong>Atlas</strong><p>Found 3 strategies matching your risk profile. <button class="inline-link" data-view-link="strategies">Review them →</button></p><small>18 min ago</small></div></div>
+              </div>
+              <button class="agent-input" id="ask-agent">Ask Atlas anything <span>⌘ ↵</span></button>
+            </section>
+          </div>
+
+          <div class="lower-grid">
+            <section class="panel positions-panel">
+              <div class="panel-heading"><div><div class="section-kicker">OPEN POSITIONS</div><h2>What’s working</h2></div><button class="text-button" data-view-link="activity">View activity →</button></div>
+              <div class="table">
+                <div class="table-row table-head"><span>PAIR</span><span>STRATEGY</span><span>SIZE</span><span>UNREALIZED P&amp;L</span><span></span></div>
+                <div class="table-row"><span class="pair"><b class="coin btc">₿</b><strong>BTC / USDT</strong></span><span><b class="strategy-tag blue">Momentum</b></span><span>$2,418.00</span><span class="positive">+$84.20 <small>+3.6%</small></span><button class="row-more">•••</button></div>
+                <div class="table-row"><span class="pair"><b class="coin eth">◆</b><strong>ETH / USDT</strong></span><span><b class="strategy-tag purple">Mean reversion</b></span><span>$1,840.00</span><span class="positive">+$52.70 <small>+2.9%</small></span><button class="row-more">•••</button></div>
+                <div class="table-row"><span class="pair"><b class="coin sol">S</b><strong>SOL / USDT</strong></span><span><b class="strategy-tag amber">Grid</b></span><span>$932.00</span><span class="negative">−$12.63 <small>−1.3%</small></span><button class="row-more">•••</button></div>
+              </div>
+            </section>
+            <section class="panel strategy-panel">
+              <div class="panel-heading"><div><div class="section-kicker">STRATEGY LAB</div><h2>Explore strategies</h2></div><button class="text-button" data-view-link="strategies">See all →</button></div>
+              <p class="panel-copy">Atlas ranks popular strategies against current market conditions and your risk settings.</p>
+              <div class="strategy-mini"><div class="strategy-icon mint">↗</div><div class="strategy-info"><strong>Momentum Core</strong><span>BTC, ETH · 1h</span></div><span class="strategy-score">32.4% <small>APR</small></span></div>
+              <div class="strategy-mini"><div class="strategy-icon lilac">◌</div><div class="strategy-info"><strong>Range Rider</strong><span>ETH, SOL · 15m</span></div><span class="strategy-score">28.1% <small>APR</small></span></div>
+              <button class="upload-cta" id="upload-strategy">＋ Upload a notebook or tool</button>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop hidden" id="onboarding-modal">
+      <div class="modal">
+        <button class="modal-close" id="close-modal">×</button>
+        <div class="modal-progress"><span class="active"></span><span></span><span></span></div>
+        <div class="section-kicker">LET’S GET YOU SET UP</div>
+        <h2 id="modal-title">Connect your exchange</h2>
+        <p class="modal-copy" id="modal-copy">Your keys are stored locally and encrypted. Start with read-only access; trading permissions can be added later.</p>
+        <div id="modal-body">
+          <label>Exchange<select id="exchange"><option>Binance</option><option>Kraken</option><option>OKX</option><option>Coinbase Advanced</option></select></label>
+          <label>API key<input type="text" placeholder="Paste your API key" /></label>
+          <label>API secret<input type="password" placeholder="Paste your API secret" /></label>
+          <label class="checkline"><input type="checkbox" checked /> Read-only mode (recommended)</label>
+        </div>
+        <div class="modal-footer"><span class="step-count">Step 1 of 3</span><button class="primary-button" id="modal-next">Continue <span>→</span></button></div>
+      </div>
+    </div>
+
+    <div class="toast hidden" id="toast"><span>✦</span><div><strong id="toast-title">Paper mode enabled</strong><p id="toast-copy">No live orders will be placed.</p></div></div>
+    <input type="file" id="file-input" accept=".ipynb,.py,.js,.json,.csv" hidden />
+    <script src="app.js"></script>
+  </body>
+</html>
