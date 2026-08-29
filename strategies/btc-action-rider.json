@@ -1,0 +1,58 @@
+{
+  "id": "btc-action-rider-v2",
+  "name": "BTC Action Rider",
+  "status": "paper_only",
+  "instrument": "BTC/USDT perpetual",
+  "direction": "long_only_trend_following",
+  "timeframes": {
+    "thesis": "1w",
+    "confirmation": "4h",
+    "execution_refinement": "1h"
+  },
+  "risk": {
+    "target_r_multiple": 4.0,
+    "allowed_r_multiple": [3.0, 5.0],
+    "risk_per_trade_pct": 0.5,
+    "hard_max_risk_per_trade_pct": 0.75,
+    "max_daily_loss_pct": 1.5,
+    "max_weekly_loss_pct": 4.0,
+    "max_consecutive_losses": 3,
+    "cooldown_hours_after_loss_streak": 24,
+    "max_simultaneous_btc_positions": 1,
+    "max_entry_chunks": 3,
+    "chunk_allocation_pct": [33.0, 42.0, 25.0],
+    "max_leverage": 5,
+    "margin_mode": "isolated"
+  },
+  "weekly_box": {
+    "lookback_candles": [8, 20],
+    "min_width_pct": 10.0,
+    "max_width_pct": 45.0,
+    "minimum_contained_closes_pct": 60
+  },
+  "breakout": {
+    "atr_period": 14,
+    "minimum_breakout_buffer_atr": 0.15,
+    "minimum_volume_multiple": 1.1,
+    "maximum_extension_atr": 2.0,
+    "retest_preferred": true
+  },
+  "stop": {
+    "atr_buffer": 0.25,
+    "min_distance_pct": 0.8,
+    "max_distance_pct": 4.0,
+    "never_widen": true,
+    "never_average_down": true
+  },
+  "vetoes": [
+    "counter_trend",
+    "weekly_box_not_confirmed",
+    "failed_retest",
+    "unclear_range",
+    "low_volume_breakout",
+    "extended_breakout",
+    "bad_data_or_liquidity",
+    "loss_lockout",
+    "insufficient_reward_after_costs"
+  ]
+}

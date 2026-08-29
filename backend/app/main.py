@@ -11,6 +11,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .approval import confirm_proposal, create_proposal
+from research.backtest import calibrate_strategy
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -35,6 +38,27 @@ class AgentRequest(BaseModel):
 class PaperRunRequest(BaseModel):
     pairs: list[str] = Field(min_length=1, max_length=20)
     strategy: str = Field(min_length=1, max_length=200)
+
+
+class TradeProposalRequest(BaseModel):
+    pair: str = "BTC-USDT"
+    explanation: str = Field(min_length=20, max_length=4000)
+    entry: float = Field(gt=0)
+    stop: float = Field(gt=0)
+    target: float = Field(gt=0)
+    risk_r: float = Field(gt=0)
+    win_rate_pct: float = Field(ge=0, le=100)
+    apr_estimate_pct: float | None = None
+    backtest_trades: int = Field(ge=0)
+
+
+class ConfirmRequest(BaseModel):
+    confirmation_phrase: str
+
+
+class BacktestRequest(BaseModel):
+    candles: list[list] = Field(min_length=230, max_length=5000)
+    risk_pct: float = Field(default=0.5, gt=0, le=0.75)
 
 
 @app.get("/health")
@@ -76,14 +100,55 @@ async def ask_agent(request: AgentRequest) -> dict:
 
 @app.post("/api/paper/runs")
 async def start_paper_run(request: PaperRunRequest) -> dict:
-    """Create a dry-run intent; this endpoint never enables live trading."""
+    """Return a pending intent; this endpoint never queues an unapproved trade."""
     return {
-        "status": "queued",
+        "status": "pending_user_confirmation",
         "mode": "paper",
         "pairs": request.pairs,
         "strategy": request.strategy,
-        "message": "Paper run queued. No live exchange orders will be sent.",
+        "message": "Review the setup and confirm a specific trade proposal before execution.",
     }
+
+
+@app.post("/api/paper/proposals")
+async def create_trade_proposal(request: TradeProposalRequest) -> dict:
+    """Create an explainable proposal; creation never places an order."""
+    if request.target <= request.entry or request.stop >= request.entry:
+        raise HTTPException(
+            status_code=422,
+            detail="Long proposal needs stop < entry < target.",
+        )
+    proposal = create_proposal(request.model_dump())
+    proposal["required_review"] = [
+        "Verify the weekly box breakout and 4h confirmation.",
+        "Verify entry, stop, target, exact R/R, win rate, and sample size.",
+        "Confirm the minimum-order loss fits the account risk cap.",
+    ]
+    return proposal
+
+
+@app.post("/api/paper/proposals/{proposal_id}/confirm")
+async def confirm_trade_proposal(
+    proposal_id: str, request: ConfirmRequest
+) -> dict:
+    """Confirm one proposal; this authorizes paper execution only."""
+    try:
+        proposal = confirm_proposal(proposal_id, request.confirmation_phrase)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {
+        "status": "confirmed_for_paper_only",
+        "proposal": proposal,
+        "message": "This confirmation authorizes paper execution only.",
+    }
+
+
+@app.post("/api/research/backtest")
+async def backtest(request: BacktestRequest) -> dict:
+    """Calibrate bounded parameters and report historical metrics."""
+    return calibrate_strategy(request.candles, risk_pct=request.risk_pct)
 
 
 @app.get("/api/freqtrade/status")

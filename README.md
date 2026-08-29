@@ -15,6 +15,10 @@ This repository contains a runnable dashboard prototype plus a safe local API bo
 - Ollama adapter for free/local AI research
 - Read-only Freqtrade status probe
 - Paper-run intent endpoint
+- Formalized BTC Action Rider strategy specification and first-pass Freqtrade strategy
+- Minimal OK-EX BTC-USDT long-only paper bot with minimum-order risk blocking
+- Explicit per-trade proposal, explanation, and confirmation gate
+- Historical-candle calibration with win rate, R expectancy, and cautious APR estimates
 
 No live exchange orders are sent by this prototype. The included Freqtrade configuration is explicitly `dry_run: true`.
 
@@ -44,6 +48,31 @@ ollama pull qwen3:4b
 ```
 
 The default model provider is Ollama and the default mode is paper trading.
+
+The direct OK-EX paper bot lives in
+[okex_bot/README.md](okex_bot/README.md). It is separate from the Freqtrade
+adapter because the supplied OK-EX docs use their own `/fhapi` private routes
+and HMAC header scheme.
+
+Every proposed trade must show its rationale, entry, stop, target, R/R,
+historical win rate, sample size, and APR estimate when the sample is eligible.
+The proposal cannot execute until the user submits its exact confirmation
+phrase. The model can calibrate bounded parameters from past candles, but this
+is parameter search—not guaranteed training—and calibrated settings must be
+tested on unseen data.
+
+## BTC Action Rider
+
+The user's long-only BTC futures approach is documented in
+[strategies/btc-action-rider.md](strategies/btc-action-rider.md) and captured in
+[strategies/btc-action-rider.json](strategies/btc-action-rider.json). A first-pass
+Freqtrade implementation lives at
+[freqtrade/user_data/strategies/BtcActionRider.py](freqtrade/user_data/strategies/BtcActionRider.py).
+
+The implementation uses mechanical proxies for boxes, breakouts, trend regime,
+volume confirmation, and invalidation. Human-drawn trendlines and nuanced
+structure judgment still need a backtest review before they are treated as
+equivalent to the discretionary process.
 
 ## Product direction
 
