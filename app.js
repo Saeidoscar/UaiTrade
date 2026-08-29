@@ -12,6 +12,10 @@ let currentStep = 1;
 let toastTimer;
 let currentProposal = null;
 
+function money(value) {
+  return `$${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 const stepViews = [
   {
     title: "Connect your exchange",
@@ -46,6 +50,45 @@ async function api(path, options = {}) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.detail || body.reason || "Backend request failed.");
   return body;
+}
+
+async function loadPaperState() {
+  try {
+    const [accountResponse, positionsResponse] = await Promise.all([
+      api("/api/paper/account"),
+      api("/api/paper/positions")
+    ]);
+    document.querySelector("#portfolio-equity").firstChild.textContent = money(accountResponse.equity);
+    document.querySelector("#available-balance").textContent = money(accountResponse.cash_balance);
+    document.querySelector("#realized-pnl").textContent = `${accountResponse.realized_pnl >= 0 ? "+" : ""}${money(accountResponse.realized_pnl)}`;
+    document.querySelector("#open-positions").textContent = accountResponse.open_positions;
+    document.querySelector("#fees-paid").textContent = money(accountResponse.fees_paid);
+    renderPositions(positionsResponse.positions || []);
+  } catch (error) {
+    showToast("Paper broker unavailable", "Start the FastAPI backend to load the persistent account.");
+  }
+}
+
+function renderPositions(positions) {
+  const table = document.querySelector("#positions-table");
+  if (!table) return;
+  const head = table.querySelector(".table-head");
+  table.innerHTML = "";
+  if (head) table.appendChild(head);
+  if (!positions.length) {
+    const empty = document.createElement("div");
+    empty.className = "table-row";
+    empty.innerHTML = "<span>No open paper positions</span><span>Scan for a setup to begin</span>";
+    table.appendChild(empty);
+    return;
+  }
+  positions.forEach(position => {
+    const row = document.createElement("div");
+    row.className = "table-row";
+    const pnl = Number(position.unrealized_pnl || 0);
+    row.innerHTML = `<span class="pair"><b class="coin btc">BTC</b><strong>${position.pair}</strong></span><span><b class="strategy-tag blue">Action Rider</b></span><span>${money(position.quantity * position.entry_price)}</span><span class="${pnl >= 0 ? "positive" : "negative"}">${pnl >= 0 ? "+" : ""}${money(pnl)}</span><span>${money(position.mark_price)}</span>`;
+    table.appendChild(row);
+  });
 }
 
 function openOnboarding() {
@@ -138,6 +181,7 @@ document.querySelector("#confirm-review").addEventListener("click", async () => 
     const executed = await api(`/api/paper/proposals/${currentProposal.id}/execute`, { method: "POST" });
     reviewModal.classList.add("hidden");
     showToast("Paper trade executed", executed.message);
+    await loadPaperState();
   } catch (error) {
     showToast("Trade not executed", error.message);
   } finally {
@@ -175,3 +219,5 @@ document.querySelectorAll(".range-tabs button").forEach(button => button.addEven
   button.classList.add("selected");
   showToast("Range updated", `Showing portfolio performance for ${button.textContent}.`);
 }));
+
+loadPaperState();

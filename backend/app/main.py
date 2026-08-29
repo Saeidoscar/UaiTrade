@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .approval import confirm_proposal, create_proposal
+from .paper_broker import PaperBroker
 from okex_bot.client import OkexClient
 from okex_bot.config import BotConfig
 from okex_bot.strategy import find_long_setup
@@ -30,10 +31,12 @@ class Settings(BaseSettings):
     freqtrade_base_url: str = "http://localhost:8080"
     freqtrade_username: str = "uaitrade"
     freqtrade_password: str = "change-me"
+    uai_paper_initial_balance: float = 20.0
 
 
 settings = Settings()
 app = FastAPI(title="UaiTrade API", version="0.1.0")
+paper_broker = PaperBroker(initial_balance=settings.uai_paper_initial_balance)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:4173", "http://127.0.0.1:4173"],
@@ -237,13 +240,50 @@ async def execute_paper_proposal(proposal_id: str) -> dict:
         raise HTTPException(status_code=404, detail="Unknown trade proposal.")
     if proposal["status"] != "confirmed_for_paper_only":
         raise HTTPException(status_code=409, detail="Proposal must be confirmed first.")
+    try:
+        execution = paper_broker.execute_confirmed_proposal(proposal)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     proposal["status"] = "paper_executed"
     proposal["executed_at"] = datetime.now(timezone.utc).isoformat()
     return {
-        "status": "paper_executed",
+        "status": "paper_order_filled",
         "proposal": proposal,
-        "message": "Paper order simulated. No live exchange order was sent.",
+        "execution": execution,
+        "account": paper_broker.account(),
+        "message": "Paper order filled and persisted. No live exchange order was sent.",
     }
+
+
+@app.get("/api/paper/account")
+async def paper_account() -> dict:
+    return paper_broker.account()
+
+
+@app.get("/api/paper/positions")
+async def paper_positions() -> dict:
+    return {"positions": paper_broker.positions()}
+
+
+@app.get("/api/paper/orders")
+async def paper_orders() -> dict:
+    return {"orders": paper_broker.orders()}
+
+
+@app.get("/api/paper/events")
+async def paper_events() -> dict:
+    return {"events": paper_broker.events()}
+
+
+class MarkPriceRequest(BaseModel):
+    pair: str = "BTC-USDT"
+    price: float = Field(gt=0)
+
+
+@app.post("/api/paper/mark")
+async def mark_paper_price(request: MarkPriceRequest) -> dict:
+    closed = paper_broker.mark_price(request.pair, request.price)
+    return {"closed": closed, "account": paper_broker.account(), "positions": paper_broker.positions()}
 
 
 @app.post("/api/research/backtest")

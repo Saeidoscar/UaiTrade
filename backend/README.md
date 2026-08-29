@@ -13,5 +13,11 @@ Install Ollama separately, then pull a local model such as:
 ollama pull qwen3:4b
 ```
 
-The API only creates paper-run intents and performs a read-only Freqtrade
-status probe. Keep `UAI_MODE=paper` while validating strategies.
+The API creates explainable paper proposals, requires exact user confirmation,
+and persists confirmed paper fills through the SQLite broker. It also exposes
+read-only Freqtrade status. Keep `UAI_MODE=paper` while validating strategies.
+
+The paper database is created at `data/uaitrade-paper.db` and is intentionally
+ignored by Git. Useful routes are `/api/paper/account`,
+`/api/paper/positions`, `/api/paper/orders`, `/api/paper/events`, and
+`POST /api/paper/mark`.

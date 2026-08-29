@@ -55,7 +55,7 @@
           <div class="hero-row">
             <div>
               <div class="eyebrow">PORTFOLIO VALUE</div>
-              <div class="hero-value">$12,842.60 <span class="change positive">+$184.27 <small>today</small></span></div>
+              <div class="hero-value" id="portfolio-equity">$20.00 <span class="change positive">+$0.00 <small>today</small></span></div>
               <div class="subtle">Last synced 2 mins ago <span class="sync-dot">●</span></div>
             </div>
             <div class="hero-actions">
@@ -65,10 +65,10 @@
           </div>
 
           <div class="metrics-grid">
-            <article class="metric-card accent-card"><div class="metric-label">Available balance <span>ⓘ</span></div><div class="metric-value">$8,420.18</div><div class="metric-foot"><span class="positive">+2.4%</span><span>vs. last week</span></div></article>
-            <article class="metric-card"><div class="metric-label">Win rate</div><div class="metric-value">68.4%</div><div class="metric-foot"><span class="positive">+4.2%</span><span>vs. benchmark</span></div></article>
-            <article class="metric-card"><div class="metric-label">APR (projected)</div><div class="metric-value">24.8%</div><div class="metric-foot"><span class="positive">+6.8%</span><span>based on backtest</span></div></article>
-            <article class="metric-card"><div class="metric-label">Risk budget</div><div class="metric-value">18%</div><div class="risk-bar"><span></span></div><div class="metric-foot"><span class="warning">Moderate</span><span>$1,514 allocated</span></div></article>
+            <article class="metric-card accent-card"><div class="metric-label">Available balance <span>ⓘ</span></div><div class="metric-value" id="available-balance">$20.00</div><div class="metric-foot"><span class="positive" id="realized-pnl">+$0.00</span><span>paper account</span></div></article>
+            <article class="metric-card"><div class="metric-label">Open positions</div><div class="metric-value" id="open-positions">0</div><div class="metric-foot"><span>BTC only</span><span>persistent</span></div></article>
+            <article class="metric-card"><div class="metric-label">Fees paid</div><div class="metric-value" id="fees-paid">$0.00</div><div class="metric-foot"><span>paper ledger</span><span>estimated</span></div></article>
+            <article class="metric-card"><div class="metric-label">Risk budget</div><div class="metric-value">0.5%</div><div class="risk-bar"><span></span></div><div class="metric-foot"><span class="warning">Protected</span><span>per proposal</span></div></article>
           </div>
 
           <div class="dashboard-grid">
@@ -102,7 +102,7 @@
           <div class="lower-grid">
             <section class="panel positions-panel">
               <div class="panel-heading"><div><div class="section-kicker">OPEN POSITIONS</div><h2>What’s working</h2></div><button class="text-button" data-view-link="activity">View activity →</button></div>
-              <div class="table">
+              <div class="table" id="positions-table">
                 <div class="table-row table-head"><span>PAIR</span><span>STRATEGY</span><span>SIZE</span><span>UNREALIZED P&amp;L</span><span></span></div>
                 <div class="table-row"><span class="pair"><b class="coin btc">₿</b><strong>BTC / USDT</strong></span><span><b class="strategy-tag blue">Momentum</b></span><span>$2,418.00</span><span class="positive">+$84.20 <small>+3.6%</small></span><button class="row-more">•••</button></div>
                 <div class="table-row"><span class="pair"><b class="coin eth">◆</b><strong>ETH / USDT</strong></span><span><b class="strategy-tag purple">Mean reversion</b></span><span>$1,840.00</span><span class="positive">+$52.70 <small>+2.9%</small></span><button class="row-more">•••</button></div>

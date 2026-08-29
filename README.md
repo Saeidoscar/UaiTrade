@@ -20,6 +20,7 @@ This repository contains a runnable dashboard prototype plus a safe local API bo
 - Explicit per-trade proposal, explanation, and confirmation gate
 - Historical-candle calibration with win rate, R expectancy, and cautious APR estimates
 - Connected browser user flow: scan, review, exact-phrase confirm, and paper execute
+- Persistent SQLite paper broker for wallet, orders, positions, fills, P&L, and audit events
 
 No live exchange orders are sent by this prototype. The included Freqtrade configuration is explicitly `dry_run: true`.
 
@@ -72,6 +73,31 @@ The proposal cannot execute until the user submits its exact confirmation
 phrase. The model can calibrate bounded parameters from past candles, but this
 is parameter search—not guaranteed training—and calibrated settings must be
 tested on unseen data.
+
+## Persistent paper broker
+
+The paper broker stores its SQLite database at
+`data/uaitrade-paper.db` (ignored by Git). It starts with the configured
+`UAI_PAPER_INITIAL_BALANCE` and persists:
+
+- account cash, equity, realized P&L, and fees
+- filled paper orders and their proposal IDs
+- open/closed long positions with stop and target
+- mark-price updates and stop/target closures
+- an append-only audit event feed
+
+Useful API routes:
+
+```text
+GET  /api/paper/account
+GET  /api/paper/positions
+GET  /api/paper/orders
+GET  /api/paper/events
+POST /api/paper/mark
+```
+
+This is still a simulated broker. It does not send orders to OK-EX or any
+other exchange.
 
 ## BTC Action Rider
 
