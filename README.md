@@ -4,7 +4,7 @@ UaiTrade is a paper-first AI trading cockpit for researching strategies, connect
 
 ## Current status
 
-This repository contains the first runnable product slice: a dependency-light dashboard prototype with:
+This repository contains a runnable dashboard prototype plus a safe local API boundary with:
 
 - Exchange onboarding flow with read-only credentials guidance
 - Trading-pair selection
@@ -12,8 +12,11 @@ This repository contains the first runnable product slice: a dependency-light da
 - Portfolio performance, risk budget, positions, and agent activity UI
 - Paper-mode controls for starting a run and simulated wallet top-ups
 - Strategy lab preview with APR, win-rate, and risk-oriented language
+- Ollama adapter for free/local AI research
+- Read-only Freqtrade status probe
+- Paper-run intent endpoint
 
-No live exchange orders are sent by this prototype. The safe execution boundary should be implemented behind a server-side service before real credentials or trading permissions are enabled.
+No live exchange orders are sent by this prototype. The included Freqtrade configuration is explicitly `dry_run: true`.
 
 ## Run locally
 
@@ -24,6 +27,23 @@ npm run dev
 ```
 
 Then open the local URL printed by `serve`.
+
+### Start the local API
+
+Requirements: Python 3.11+ and (optionally) Ollama.
+
+```bash
+python -m pip install -e .
+uvicorn backend.app.main:app --reload
+```
+
+For the free local model path, install Ollama and run:
+
+```bash
+ollama pull qwen3:4b
+```
+
+The default model provider is Ollama and the default mode is paper trading.
 
 ## Product direction
 
@@ -45,7 +65,7 @@ Recommended next implementation steps:
 
 ## Inspiration and licensing
 
-The product workflow takes inspiration from public projects such as Freqtrade, OpenTrader, and BEC: paper/dry-run defaults, exchange adapters, backtesting, risk controls, and dashboards. UaiTrade's implementation is original and does not vendor their source code.
+Freqtrade is used as an external containerized engine rather than copied into this repository. This keeps UaiTrade's frontend and API code original while allowing Freqtrade's dry-run, exchange adapters, and backtesting capabilities to be integrated behind a clear boundary. Review Freqtrade's GPLv3 obligations before distributing a combined product.
 
 ## Disclaimer
 

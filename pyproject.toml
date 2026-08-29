@@ -1,0 +1,14 @@
+[project]
+name = "uaitrade-api"
+version = "0.1.0"
+description = "Safe paper-first API boundary for UaiTrade."
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "httpx>=0.27,<1",
+  "pydantic-settings>=2.6,<3",
+  "uvicorn[standard]>=0.34,<1"
+]
+
+[tool.uvicorn]
+factory = false
