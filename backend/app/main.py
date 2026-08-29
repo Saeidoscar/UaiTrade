@@ -4,14 +4,19 @@ This service intentionally exposes research and dry-run controls only. Live
 execution should require a separately reviewed approval flow.
 """
 
+from datetime import datetime, timezone
 from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .approval import confirm_proposal, create_proposal
+from okex_bot.client import OkexClient
+from okex_bot.config import BotConfig
+from okex_bot.strategy import find_long_setup
 from research.backtest import calibrate_strategy
 
 
@@ -29,6 +34,13 @@ class Settings(BaseSettings):
 
 settings = Settings()
 app = FastAPI(title="UaiTrade API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:4173", "http://127.0.0.1:4173"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class AgentRequest(BaseModel):
@@ -59,6 +71,11 @@ class ConfirmRequest(BaseModel):
 class BacktestRequest(BaseModel):
     candles: list[list] = Field(min_length=230, max_length=5000)
     risk_pct: float = Field(default=0.5, gt=0, le=0.75)
+
+
+class ScanRequest(BaseModel):
+    symbol: str = "BTC-USDT"
+    lookback_weeks: int = Field(default=12, ge=8, le=20)
 
 
 @app.get("/health")
@@ -142,6 +159,90 @@ async def confirm_trade_proposal(
         "status": "confirmed_for_paper_only",
         "proposal": proposal,
         "message": "This confirmation authorizes paper execution only.",
+    }
+
+
+@app.post("/api/paper/scan")
+async def scan_btc_setup(request: ScanRequest) -> dict:
+    """Fetch public candles, evaluate the strategy, and create a reviewable proposal."""
+    config = BotConfig()
+    config = BotConfig(
+        base_url=config.base_url,
+        api_key=config.api_key,
+        api_secret=config.api_secret,
+        symbol=request.symbol,
+        paper=True,
+        live_confirmation=config.live_confirmation,
+        max_leverage=config.max_leverage,
+        account_risk_pct=config.account_risk_pct,
+        max_risk_pct=config.max_risk_pct,
+        box_lookback_weeks=request.lookback_weeks,
+        target_r=config.target_r,
+        assumed_equity_usdt=config.assumed_equity_usdt,
+    )
+    client = OkexClient(config)
+    try:
+        weekly = client.candles("1w", max(request.lookback_weeks + 25, 40))
+        four_hour = client.candles("4h", 240)
+        setup = find_long_setup(
+            weekly,
+            four_hour,
+            target_r=config.target_r,
+            lookback_weeks=request.lookback_weeks,
+        )
+        if not setup.signal:
+            return {"status": "no_setup", "reason": setup.reason}
+        backtest = calibrate_strategy(four_hour, risk_pct=config.account_risk_pct)
+        rr = (setup.target - setup.entry) / (setup.entry - setup.stop)
+        best_metrics = backtest["best"]
+        explanation = (
+            "Long-only BTC Action Rider proposal. Weekly box breakout is "
+            "confirmed by bullish 4h trend and volume. The bot will not short. "
+            f"Entry is {setup.entry:.2f}; invalidation stop is {setup.stop:.2f}; "
+            f"target is {setup.target:.2f}; planned reward/risk is {rr:.2f}R. "
+            "Review historical metrics and minimum-order risk before confirming."
+        )
+        proposal = create_proposal(
+            {
+                "pair": request.symbol,
+                "explanation": explanation,
+                "entry": setup.entry,
+                "stop": setup.stop,
+                "target": setup.target,
+                "risk_r": rr,
+                "win_rate_pct": best_metrics["win_rate_pct"],
+                "apr_estimate_pct": best_metrics["apr_estimate_pct"],
+                "backtest_trades": best_metrics["trades"],
+                "backtest": backtest,
+                "mode": "paper",
+            }
+        )
+        proposal["required_review"] = [
+            "Verify the weekly box breakout and 4h confirmation.",
+            "Verify entry, stop, target, exact R/R, win rate, and sample size.",
+            "Confirm the minimum-order loss fits the $20 account risk cap.",
+        ]
+        return {"status": "proposal_ready", "proposal": proposal}
+    finally:
+        client.close()
+
+
+@app.post("/api/paper/proposals/{proposal_id}/execute")
+async def execute_paper_proposal(proposal_id: str) -> dict:
+    """Execute only a previously confirmed proposal in the paper broker."""
+    from .approval import PROPOSALS
+
+    proposal = PROPOSALS.get(proposal_id)
+    if not proposal:
+        raise HTTPException(status_code=404, detail="Unknown trade proposal.")
+    if proposal["status"] != "confirmed_for_paper_only":
+        raise HTTPException(status_code=409, detail="Proposal must be confirmed first.")
+    proposal["status"] = "paper_executed"
+    proposal["executed_at"] = datetime.now(timezone.utc).isoformat()
+    return {
+        "status": "paper_executed",
+        "proposal": proposal,
+        "message": "Paper order simulated. No live exchange order was sent.",
     }
 
 

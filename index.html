@@ -139,6 +139,28 @@
     </div>
 
     <div class="toast hidden" id="toast"><span>✦</span><div><strong id="toast-title">Paper mode enabled</strong><p id="toast-copy">No live orders will be placed.</p></div></div>
+    <div class="modal-backdrop hidden" id="trade-review-modal">
+      <div class="modal review-modal">
+        <button class="modal-close" id="close-review">X</button>
+        <div class="section-kicker">TRADE REVIEW REQUIRED</div>
+        <h2>Atlas found a long setup</h2>
+        <p class="modal-copy">Review every field before confirming. This confirmation authorizes paper execution only.</p>
+        <div class="review-grid">
+          <div><span>PAIR</span><strong id="review-pair">BTC-USDT</strong></div>
+          <div><span>R/R</span><strong id="review-rr">-</strong></div>
+          <div><span>ENTRY</span><strong id="review-entry">-</strong></div>
+          <div><span>STOP</span><strong id="review-stop">-</strong></div>
+          <div><span>TARGET</span><strong id="review-target">-</strong></div>
+          <div><span>WIN RATE</span><strong id="review-win-rate">-</strong></div>
+          <div><span>BACKTEST TRADES</span><strong id="review-trades">-</strong></div>
+          <div><span>APR ESTIMATE</span><strong id="review-apr">-</strong></div>
+        </div>
+        <div class="review-explanation" id="review-explanation"></div>
+        <label>Type the exact confirmation phrase to continue<input id="review-confirmation" type="text" autocomplete="off" placeholder="CONFIRM PAPER TRADE ..." /></label>
+        <div class="modal-footer"><span class="step-count" id="review-status">Awaiting confirmation</span><button class="primary-button" id="confirm-review">Confirm paper trade <span>OK</span></button></div>
+      </div>
+    </div>
+
     <input type="file" id="file-input" accept=".ipynb,.py,.js,.json,.csv" hidden />
     <script src="app.js"></script>
   </body>

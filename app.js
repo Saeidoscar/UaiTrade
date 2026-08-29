@@ -1,3 +1,4 @@
+const API_BASE = window.UAI_API_BASE || "http://localhost:8000";
 const modal = document.querySelector("#onboarding-modal");
 const modalNext = document.querySelector("#modal-next");
 const modalTitle = document.querySelector("#modal-title");
@@ -5,25 +6,27 @@ const modalCopy = document.querySelector("#modal-copy");
 const modalBody = document.querySelector("#modal-body");
 const stepCount = document.querySelector(".step-count");
 const progress = [...document.querySelectorAll(".modal-progress span")];
+const reviewModal = document.querySelector("#trade-review-modal");
 const toast = document.querySelector("#toast");
 let currentStep = 1;
 let toastTimer;
+let currentProposal = null;
 
 const stepViews = [
   {
     title: "Connect your exchange",
-    copy: "Your keys are stored locally and encrypted. Start with read-only access; trading permissions can be added later.",
-    html: `<label>Exchange<select><option>Binance</option><option>Kraken</option><option>OKX</option><option>Coinbase Advanced</option></select></label><label>API key<input type="text" placeholder="Paste your API key"></label><label>API secret<input type="password" placeholder="Paste your API secret"></label><label class="checkline"><input type="checkbox" checked> Read-only mode (recommended)</label>`
+    copy: "Keys stay on your machine. Start with read-only access; they are not sent to research or proposal endpoints.",
+    html: `<label>Exchange<select id="exchange"><option>OK-EX</option><option>Binance</option><option>Kraken</option></select></label><label>API key<input id="api-key" type="text" placeholder="Stored locally only"></label><label>API secret<input id="api-secret" type="password" placeholder="Stored locally only"></label><label class="checkline"><input id="read-only" type="checkbox" checked> Read-only mode (recommended)</label>`
   },
   {
     title: "Choose your markets",
-    copy: "Select the pairs Atlas should monitor. You can change this later from Markets.",
-    html: `<div class="pair-picker"><button class="pair-choice selected">₿ BTC / USDT <span>✓</span></button><button class="pair-choice selected">◆ ETH / USDT <span>✓</span></button><button class="pair-choice">S SOL / USDT <span>＋</span></button><button class="pair-choice">◎ BNB / USDT <span>＋</span></button></div><p class="modal-note">Start with 2–4 liquid pairs while you validate your strategy.</p>`
+    copy: "This connected flow scans BTC-USDT only, matching your long-only futures strategy.",
+    html: `<div class="pair-picker"><button class="pair-choice selected" data-pair="BTC-USDT">BTC / USDT <span>OK</span></button></div><p class="modal-note">The strategy is long-only and uses the weekly box with 4h confirmation.</p>`
   },
   {
     title: "Give Atlas a starting point",
-    copy: "Describe your idea, upload a notebook, or start from a proven template. Atlas will explain assumptions before it runs anything.",
-    html: `<textarea class="strategy-text" placeholder="Example: Buy when RSI crosses below 30, sell when it crosses above 65. Keep each position under 10% of the portfolio."></textarea><button class="upload-cta modal-upload">＋ Upload a notebook or strategy tool</button><div class="safe-note">✦ Paper trading will be enabled by default.</div>`
+    copy: "Describe your idea or upload supporting material. Atlas will scan historical candles and show a proposal before anything executes.",
+    html: `<textarea id="strategy-text" class="strategy-text" placeholder="Long-only BTC weekly box breakout with bullish 4h confirmation, 3R–5R target, and strict account risk."></textarea><button class="upload-cta modal-upload">＋ Upload a notebook or strategy tool</button><div class="safe-note">✦ Atlas will create a proposal, not an order.</div>`
   }
 ];
 
@@ -32,7 +35,17 @@ function showToast(title, copy) {
   document.querySelector("#toast-copy").textContent = copy;
   toast.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.add("hidden"), 3600);
+  toastTimer = setTimeout(() => toast.classList.add("hidden"), 4200);
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.detail || body.reason || "Backend request failed.");
+  return body;
 }
 
 function openOnboarding() {
@@ -48,35 +61,105 @@ function renderStep() {
   modalBody.innerHTML = step.html;
   stepCount.textContent = `Step ${currentStep} of 3`;
   progress.forEach((item, index) => item.classList.toggle("active", index < currentStep));
-  modalNext.innerHTML = currentStep === 3 ? "Finish setup <span>✓</span>" : "Continue <span>→</span>";
-  if (currentStep === 2) {
-    document.querySelectorAll(".pair-choice").forEach(button => button.addEventListener("click", () => {
-      button.classList.toggle("selected");
-      button.querySelector("span").textContent = button.classList.contains("selected") ? "✓" : "＋";
-    }));
+  modalNext.innerHTML = currentStep === 3 ? "Scan BTC setup <span>→</span>" : "Continue <span>→</span>";
+  if (currentStep === 3) {
+    document.querySelector(".modal-upload").addEventListener("click", () => document.querySelector("#file-input").click());
   }
-  if (currentStep === 3) document.querySelector(".modal-upload").addEventListener("click", () => document.querySelector("#file-input").click());
+}
+
+async function scanForSetup() {
+  modalNext.disabled = true;
+  showToast("Atlas is scanning", "Fetching BTC candles and checking the weekly box breakout.");
+  try {
+    const response = await api("/api/paper/scan", {
+      method: "POST",
+      body: JSON.stringify({ symbol: "BTC-USDT", lookback_weeks: 12 })
+    });
+    modal.classList.add("hidden");
+    if (response.status === "no_setup") {
+      showToast("No trade proposal", response.reason);
+      return;
+    }
+    openReview(response.proposal);
+  } catch (error) {
+    showToast("Backend unavailable", `${error.message} Start the API at http://localhost:8000.`);
+  } finally {
+    modalNext.disabled = false;
+  }
+}
+
+function openReview(proposal) {
+  currentProposal = proposal;
+  const money = value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  document.querySelector("#review-pair").textContent = proposal.pair;
+  document.querySelector("#review-rr").textContent = `${Number(proposal.risk_r).toFixed(2)}R`;
+  document.querySelector("#review-entry").textContent = money(proposal.entry);
+  document.querySelector("#review-stop").textContent = money(proposal.stop);
+  document.querySelector("#review-target").textContent = money(proposal.target);
+  document.querySelector("#review-win-rate").textContent = `${Number(proposal.win_rate_pct).toFixed(1)}%`;
+  document.querySelector("#review-trades").textContent = proposal.backtest_trades;
+  document.querySelector("#review-apr").textContent = proposal.apr_estimate_pct == null ? "Not enough data" : `${Number(proposal.apr_estimate_pct).toFixed(1)}% est.`;
+  document.querySelector("#review-explanation").textContent = proposal.explanation;
+  document.querySelector("#review-confirmation").value = "";
+  document.querySelector("#review-status").textContent = `Expires ${new Date(proposal.expires_at).toLocaleTimeString()}`;
+  reviewModal.classList.remove("hidden");
 }
 
 document.querySelector("#new-run").addEventListener("click", openOnboarding);
 document.querySelector("#close-modal").addEventListener("click", () => modal.classList.add("hidden"));
+document.querySelector("#close-review").addEventListener("click", () => reviewModal.classList.add("hidden"));
 modal.addEventListener("click", event => { if (event.target === modal) modal.classList.add("hidden"); });
+reviewModal.addEventListener("click", event => { if (event.target === reviewModal) reviewModal.classList.add("hidden"); });
+
 modalNext.addEventListener("click", () => {
   if (currentStep < 3) {
     currentStep += 1;
     renderStep();
   } else {
-    modal.classList.add("hidden");
-    showToast("Setup complete", "Atlas is ready in paper mode. No live orders will be placed.");
+    scanForSetup();
+  }
+});
+
+document.querySelector("#confirm-review").addEventListener("click", async () => {
+  if (!currentProposal) return;
+  const phrase = document.querySelector("#review-confirmation").value.trim();
+  if (phrase !== currentProposal.confirmation_phrase) {
+    document.querySelector("#review-status").textContent = "Exact phrase does not match";
+    showToast("Confirmation not accepted", "Type the exact phrase shown in the proposal.");
+    return;
+  }
+  const button = document.querySelector("#confirm-review");
+  button.disabled = true;
+  try {
+    await api(`/api/paper/proposals/${currentProposal.id}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ confirmation_phrase: phrase })
+    });
+    const executed = await api(`/api/paper/proposals/${currentProposal.id}/execute`, { method: "POST" });
+    reviewModal.classList.add("hidden");
+    showToast("Paper trade executed", executed.message);
+  } catch (error) {
+    showToast("Trade not executed", error.message);
+  } finally {
+    button.disabled = false;
   }
 });
 
 document.querySelector("#add-funds").addEventListener("click", () => showToast("Paper wallet", "Top-ups are simulated while paper mode is active."));
-document.querySelector("#ask-agent").addEventListener("click", () => showToast("Atlas is listening", "Try asking about a pair, strategy risk, or your latest backtest."));
+document.querySelector("#ask-agent").addEventListener("click", async () => {
+  const prompt = window.prompt("Ask Atlas about your BTC setup:");
+  if (!prompt) return;
+  try {
+    const response = await api("/api/agent/ask", { method: "POST", body: JSON.stringify({ prompt }) });
+    showToast("Atlas replied", response.answer.slice(0, 180));
+  } catch (error) {
+    showToast("Atlas unavailable", error.message);
+  }
+});
 document.querySelector("#upload-strategy").addEventListener("click", () => document.querySelector("#file-input").click());
 document.querySelector("#file-input").addEventListener("change", event => {
   const file = event.target.files[0];
-  if (file) showToast("Strategy uploaded", `${file.name} is queued for Atlas to review.`);
+  if (file) showToast("Strategy uploaded", `${file.name} is ready to be connected to the research pipeline.`);
 });
 
 const titles = { overview: "Good morning, Alex", strategies: "Strategy lab", markets: "Markets", activity: "Activity" };

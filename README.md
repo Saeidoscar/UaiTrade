@@ -19,6 +19,7 @@ This repository contains a runnable dashboard prototype plus a safe local API bo
 - Minimal OK-EX BTC-USDT long-only paper bot with minimum-order risk blocking
 - Explicit per-trade proposal, explanation, and confirmation gate
 - Historical-candle calibration with win rate, R expectancy, and cautious APR estimates
+- Connected browser user flow: scan, review, exact-phrase confirm, and paper execute
 
 No live exchange orders are sent by this prototype. The included Freqtrade configuration is explicitly `dry_run: true`.
 
@@ -31,6 +32,17 @@ npm run dev
 ```
 
 Then open the local URL printed by `serve`.
+
+The dashboard expects the API at `http://localhost:8000`. Start both in
+separate terminals:
+
+```bash
+uvicorn backend.app.main:app --reload
+npm run dev
+```
+
+Click **Start a run** to scan current BTC candles. The UI shows the proposal
+before execution and requires the exact confirmation phrase.
 
 ### Start the local API
 
